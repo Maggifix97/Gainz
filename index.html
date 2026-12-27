@@ -847,7 +847,7 @@
         <input type="text" id="newExName" placeholder="z. B. Latzug, Beinpresse ..." />
       </div>
       <div class="field">
-        <label for="newExNote">Notiz (optional)</label>
+        <label for="newExNote">Notiz / Kommentar (optional)</label>
         <input type="text" id="newExNote" placeholder="z. B. Sitzhöhe 4, schmerzfrei" />
       </div>
       <div class="field">
@@ -857,6 +857,28 @@
       <div class="btn-row">
         <button type="button" class="btn-secondary" data-close="addExModal">Abbrechen</button>
         <button type="button" class="btn-primary" id="confirmAddExBtn">Hinzufügen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ÜBUNG BEARBEITEN -->
+  <div class="modal-backdrop" id="editExModal">
+    <div class="modal">
+      <div class="card-title-row">
+        <h3>Übung bearbeiten</h3>
+        <button type="button" class="btn-icon" data-close="editExModal">✕</button>
+      </div>
+      <div class="field">
+        <label for="editExName">Name der Übung</label>
+        <input type="text" id="editExName" placeholder="z. B. Schulterpresse" />
+      </div>
+      <div class="field">
+        <label for="editExNote">Notiz / Kommentar (optional)</label>
+        <input type="text" id="editExNote" placeholder="z. B. Sitzhöhe 4, Griffweite ..." />
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" data-close="editExModal">Abbrechen</button>
+        <button type="button" class="btn-primary" id="confirmEditExBtn">Speichern</button>
       </div>
     </div>
   </div>
@@ -969,6 +991,7 @@
       const MAX_ZOOM = 8;
       let showHiddenPanel = false;
       let uploadTargetExId = null;
+      let editingExId = null;
       let editingWorkoutId = null;
       let editWorkoutDraft = null;
 
@@ -1079,6 +1102,7 @@
                         ${isDone ? '✓ Erledigt' : 'Erledigt'}
                       </button>
                       ${lastSets.length ? `<button type="button" class="btn-mini" data-copy-all="${ex.id}">Alle übernehmen →</button>` : ''}
+                      <button type="button" class="btn-icon" data-edit-ex="${ex.id}" title="Übung bearbeiten">✎</button>
                       <button type="button" class="btn-icon" data-hide-ex="${ex.id}" title="Übung ausblenden">Ausblenden</button>
                       <button type="button" class="btn-icon" data-delete-ex="${ex.id}" title="Übung entfernen">🗑</button>
                     </div>
@@ -1110,7 +1134,10 @@
             ? `<div class="hidden-list">${hiddenExercises.map(ex => `
                 <div class="hidden-item">
                   <span class="hidden-item-name">${escapeHtml(ex.name)}</span>
-                  <button type="button" class="btn-mini" data-unhide-ex="${ex.id}">Einblenden</button>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <button type="button" class="btn-icon" data-edit-ex="${ex.id}" title="Übung bearbeiten">✎</button>
+                    <button type="button" class="btn-mini" data-unhide-ex="${ex.id}">Einblenden</button>
+                  </div>
                 </div>
               `).join('')}</div>`
             : '';
@@ -1307,6 +1334,15 @@
         showToast('Training gespeichert!');
       }
 
+      function openEditExerciseModal(exId) {
+        const ex = state.exercises.find(x => x.id === exId);
+        if (!ex) return;
+        editingExId = exId;
+        document.getElementById('editExName').value = ex.name || '';
+        document.getElementById('editExNote').value = ex.note || '';
+        document.getElementById('editExModal').classList.add('open');
+      }
+
       function openEditModal(workoutId) {
         const w = state.workouts.find(x => x.id === workoutId);
         if (!w) return;
@@ -1418,6 +1454,12 @@
         if (e.target.closest('#toggleHiddenPanelBtn')) {
           showHiddenPanel = !showHiddenPanel;
           renderTraining();
+          return;
+        }
+
+        const editExBtn = e.target.closest('[data-edit-ex]');
+        if (editExBtn) {
+          openEditExerciseModal(editExBtn.dataset.editEx);
           return;
         }
 
@@ -1617,6 +1659,25 @@
         document.getElementById('addExModal').classList.remove('open');
         renderTraining();
         showToast('Übung hinzugefügt');
+      });
+
+      document.getElementById('confirmEditExBtn').addEventListener('click', () => {
+        if (!editingExId) return;
+        const ex = state.exercises.find(x => x.id === editingExId);
+        if (!ex) return;
+        const newName = document.getElementById('editExName').value.trim();
+        if (!newName) {
+          showToast('Bitte einen Übungsnamen eingeben.');
+          return;
+        }
+        ex.name = newName;
+        ex.note = document.getElementById('editExNote').value.trim();
+        saveState();
+        document.getElementById('editExModal').classList.remove('open');
+        renderTraining();
+        renderHistory();
+        renderProgress();
+        showToast('Übung aktualisiert');
       });
 
       document.getElementById('saveWorkoutBtn').addEventListener('click', saveWorkout);
