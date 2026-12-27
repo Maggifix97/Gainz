@@ -341,27 +341,28 @@
     .sets-table {
       width: 100%;
       display: grid;
-      grid-template-columns: 34px 1fr 32px 1fr 1fr;
+      grid-template-columns: 28px minmax(92px, 1.45fr) 28px minmax(60px, 0.9fr) minmax(60px, 0.9fr);
       gap: 6px;
       align-items: center;
     }
 
     .sets-head {
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: var(--muted);
       font-weight: 700;
       text-align: center;
       padding-bottom: 4px;
       border-bottom: 1px solid var(--border);
       margin-bottom: 4px;
+      line-height: 1.2;
     }
 
     .set-num {
       text-align: center;
       font-weight: 700;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
@@ -369,17 +370,16 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 7px 6px;
+      padding: 7px 5px;
       text-align: center;
-      font-size: 0.8rem;
-      color: var(--muted);
+      font-size: 0.78rem;
+      color: #cbd5e1;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
     }
 
     .copy-btn {
-      width: 32px;
+      width: 28px;
       height: 32px;
       border-radius: 8px;
       border: 1px solid var(--border);
@@ -390,6 +390,7 @@
       display: grid;
       place-items: center;
       padding: 0;
+      font-size: 0.85rem;
     }
 
     .copy-btn:disabled {
@@ -402,9 +403,9 @@
       background: #070b14;
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 7px 6px;
+      padding: 7px 4px;
       text-align: center;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       outline: none;
     }
@@ -418,6 +419,50 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+    }
+
+    .hidden-section {
+      margin-top: 10px;
+    }
+
+    .hidden-toggle-btn {
+      width: 100%;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hidden-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hidden-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      opacity: 0.82;
+    }
+
+    .hidden-item-name {
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--muted);
     }
 
     .bottom-nav {
@@ -509,10 +554,68 @@
       border: 1px solid var(--border);
     }
 
+    .chart-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0 4px;
+      flex-wrap: wrap;
+    }
+
+    .zoom-btn-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .zoom-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .zoom-btn:active {
+      background: var(--surface-3);
+    }
+
+    .zoom-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .zoom-level {
+      font-size: 0.78rem;
+      color: var(--muted);
+      min-width: 38px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .chart-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 12px;
+      background: #070b14;
+      border: 1px solid var(--border);
+      padding: 6px 4px;
+      margin-top: 6px;
+    }
+
     .chart-box {
       width: 100%;
-      overflow: hidden;
-      margin-top: 8px;
     }
 
     .modal-backdrop {
@@ -670,6 +773,7 @@
       </div>
 
       <div id="exercisesList"></div>
+      <div id="hiddenExercisesWrap" class="hidden-section"></div>
     </section>
 
     <!-- TAB 2: VERLAUF -->
@@ -700,7 +804,18 @@
           <button type="button" class="toggle-btn active" data-metric="maxWeight">Höchstes Gewicht (kg)</button>
           <button type="button" class="toggle-btn" data-metric="volume">Gesamtgewicht (kg)</button>
         </div>
-        <div class="chart-box" id="chartContainer"></div>
+        <div class="chart-controls">
+          <div class="zoom-btn-group">
+            <button type="button" class="zoom-btn" id="zoomOutBtn" title="Herauszoomen">−</button>
+            <span class="zoom-level" id="zoomLevelText">1×</span>
+            <button type="button" class="zoom-btn" id="zoomInBtn" title="Hineinzoomen">+</button>
+            <button type="button" class="zoom-btn" id="zoomResetBtn" title="Zoom zurücksetzen">Reset</button>
+          </div>
+          <span class="chart-hint" id="chartHint">Zum Verschieben seitlich wischen</span>
+        </div>
+        <div class="chart-scroll-wrap" id="chartScrollWrap">
+          <div class="chart-box" id="chartContainer"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -812,7 +927,8 @@
           ],
           workouts: [],
           draft: {},
-          doneIds: []
+          doneIds: [],
+          hiddenIds: []
         };
       }
 
@@ -826,7 +942,8 @@
                 exercises: parsed.exercises,
                 workouts: parsed.workouts,
                 draft: parsed.draft || {},
-                doneIds: Array.isArray(parsed.doneIds) ? parsed.doneIds : []
+                doneIds: Array.isArray(parsed.doneIds) ? parsed.doneIds : [],
+                hiddenIds: Array.isArray(parsed.hiddenIds) ? parsed.hiddenIds : []
               };
             }
           }
@@ -841,12 +958,16 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
-          // Fallback aktiv, falls Browser-Speicher voll oder blockiert ist
+          // Fallback aktiv
         }
       }
 
       let state = loadState();
       let currentMetric = 'maxWeight';
+      let chartZoom = 1;
+      const MIN_ZOOM = 1;
+      const MAX_ZOOM = 8;
+      let showHiddenPanel = false;
       let uploadTargetExId = null;
       let editingWorkoutId = null;
       let editWorkoutDraft = null;
@@ -863,6 +984,15 @@
         return String(str || '').replace(/[&<>"']/g, (m) => ({
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[m]));
+      }
+
+      function parseDateTimeMs(dateStr, timeStr) {
+        const d = (dateStr || '').split('-').map(Number);
+        if (d.length !== 3 || d.some(isNaN)) return Date.now();
+        const t = (timeStr || '12:00').split(':').map(Number);
+        const hh = isNaN(t[0]) ? 12 : t[0];
+        const mm = isNaN(t[1]) ? 0 : t[1];
+        return new Date(d[0], d[1] - 1, d[2], hh, mm).getTime();
       }
 
       function getLastSetsForExercise(exId) {
@@ -885,9 +1015,14 @@
         return state.draft[ex.id];
       }
 
+      function isHidden(exId) {
+        return Array.isArray(state.hiddenIds) && state.hiddenIds.includes(exId);
+      }
+
       function updateProgressBar() {
-        const total = state.exercises.length;
-        const done = state.exercises.filter(ex => state.doneIds.includes(ex.id)).length;
+        const activeExercises = state.exercises.filter(ex => !isHidden(ex.id));
+        const total = activeExercises.length;
+        const done = activeExercises.filter(ex => state.doneIds.includes(ex.id)).length;
         const pct = total === 0 ? 0 : Math.round((done / total) * 100);
         document.getElementById('progressText').textContent = `${done} von ${total} Übungen erledigt`;
         document.getElementById('progressFill').style.width = `${pct}%`;
@@ -903,63 +1038,91 @@
         updateProgressBar();
 
         const list = document.getElementById('exercisesList');
+        const hiddenWrap = document.getElementById('hiddenExercisesWrap');
+
+        const visibleExercises = state.exercises.filter(ex => !isHidden(ex.id));
+        const hiddenExercises = state.exercises.filter(ex => isHidden(ex.id));
+
         if (state.exercises.length === 0) {
           list.innerHTML = `<div class="card empty-state">Noch keine Übungen angelegt. Tippe oben auf <strong>„+ Übung hinzufügen“</strong>.</div>`;
-          return;
-        }
+        } else if (visibleExercises.length === 0) {
+          list.innerHTML = `<div class="card empty-state">Alle Übungen sind aktuell ausgeblendet. Unten kannst du sie jederzeit wieder einblenden.</div>`;
+        } else {
+          list.innerHTML = visibleExercises.map(ex => {
+            const lastSets = getLastSetsForExercise(ex.id);
+            const rows = ensureDraftForExercise(ex);
+            const isDone = state.doneIds.includes(ex.id);
 
-        list.innerHTML = state.exercises.map(ex => {
-          const lastSets = getLastSetsForExercise(ex.id);
-          const rows = ensureDraftForExercise(ex);
-          const isDone = state.doneIds.includes(ex.id);
+            const rowsHtml = rows.map((row, idx) => {
+              const last = lastSets[idx];
+              const lastText = last ? `${last.weight} kg × ${last.reps}` : '–';
+              return `
+                <div class="set-num">S${idx + 1}</div>
+                <div class="last-cell">${lastText}</div>
+                <button type="button" class="copy-btn" data-copy-set="${ex.id}" data-idx="${idx}" ${last ? '' : 'disabled'} title="Vom letzten Mal übernehmen">→</button>
+                <input type="number" step="0.5" inputmode="decimal" class="set-input" placeholder="kg" value="${escapeHtml(row.weight)}" data-input-field="weight" data-ex-id="${ex.id}" data-idx="${idx}" />
+                <input type="number" step="1" inputmode="numeric" class="set-input" placeholder="Wdh." value="${escapeHtml(row.reps)}" data-input-field="reps" data-ex-id="${ex.id}" data-idx="${idx}" />
+              `;
+            }).join('');
 
-          const rowsHtml = rows.map((row, idx) => {
-            const last = lastSets[idx];
-            const lastText = last ? `${last.weight} kg × ${last.reps}` : '–';
             return `
-              <div class="set-num">S${idx + 1}</div>
-              <div class="last-cell">${lastText}</div>
-              <button type="button" class="copy-btn" data-copy-set="${ex.id}" data-idx="${idx}" ${last ? '' : 'disabled'} title="Vom letzten Mal übernehmen">→</button>
-              <input type="number" step="0.5" inputmode="decimal" class="set-input" placeholder="kg" value="${escapeHtml(row.weight)}" data-input-field="weight" data-ex-id="${ex.id}" data-idx="${idx}" />
-              <input type="number" step="1" inputmode="numeric" class="set-input" placeholder="Wdh." value="${escapeHtml(row.reps)}" data-input-field="reps" data-ex-id="${ex.id}" data-idx="${idx}" />
-            `;
-          }).join('');
-
-          return `
-            <div class="exercise-card ${isDone ? 'is-done' : ''}">
-              <div class="ex-header">
-                <div class="ex-img-wrap" data-upload-img="${ex.id}" title="Bild hinzufügen oder ändern">
-                  ${ex.image ? `<img src="${ex.image}" alt="${escapeHtml(ex.name)}" />` : '+ Bild'}
-                </div>
-                <div class="ex-meta">
-                  <div class="ex-name">${escapeHtml(ex.name)}</div>
-                  ${ex.note ? `<div class="ex-note">${escapeHtml(ex.note)}</div>` : ''}
-                  <div class="ex-actions">
-                    <button type="button" class="btn-done ${isDone ? 'active' : ''}" data-toggle-done="${ex.id}">
-                      ${isDone ? '✓ Erledigt' : 'Erledigt'}
-                    </button>
-                    ${lastSets.length ? `<button type="button" class="btn-mini" data-copy-all="${ex.id}">Alle übernehmen →</button>` : ''}
-                    <button type="button" class="btn-icon" data-delete-ex="${ex.id}" title="Übung entfernen">🗑</button>
+              <div class="exercise-card ${isDone ? 'is-done' : ''}">
+                <div class="ex-header">
+                  <div class="ex-img-wrap" data-upload-img="${ex.id}" title="Bild hinzufügen oder ändern">
+                    ${ex.image ? `<img src="${ex.image}" alt="${escapeHtml(ex.name)}" />` : '+ Bild'}
+                  </div>
+                  <div class="ex-meta">
+                    <div class="ex-name">${escapeHtml(ex.name)}</div>
+                    ${ex.note ? `<div class="ex-note">${escapeHtml(ex.note)}</div>` : ''}
+                    <div class="ex-actions">
+                      <button type="button" class="btn-done ${isDone ? 'active' : ''}" data-toggle-done="${ex.id}">
+                        ${isDone ? '✓ Erledigt' : 'Erledigt'}
+                      </button>
+                      ${lastSets.length ? `<button type="button" class="btn-mini" data-copy-all="${ex.id}">Alle übernehmen →</button>` : ''}
+                      <button type="button" class="btn-icon" data-hide-ex="${ex.id}" title="Übung ausblenden">Ausblenden</button>
+                      <button type="button" class="btn-icon" data-delete-ex="${ex.id}" title="Übung entfernen">🗑</button>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div class="sets-table">
-                <div class="sets-head">Satz</div>
-                <div class="sets-head">Letztes Mal</div>
-                <div class="sets-head">→</div>
-                <div class="sets-head">Heute (kg)</div>
-                <div class="sets-head">Heute (Wdh.)</div>
-                ${rowsHtml}
-              </div>
+                <div class="sets-table">
+                  <div class="sets-head">Satz</div>
+                  <div class="sets-head">Letztes Mal</div>
+                  <div class="sets-head">→</div>
+                  <div class="sets-head">Heute (kg)</div>
+                  <div class="sets-head">Heute (Wdh.)</div>
+                  ${rowsHtml}
+                </div>
 
-              <div class="add-set-row">
-                <button type="button" class="btn-mini" data-add-set="${ex.id}">+ Satz hinzufügen</button>
-                ${rows.length > 1 ? `<button type="button" class="btn-icon" data-remove-set="${ex.id}">− Satz</button>` : ''}
+                <div class="add-set-row">
+                  <button type="button" class="btn-mini" data-add-set="${ex.id}">+ Satz hinzufügen</button>
+                  ${rows.length > 1 ? `<button type="button" class="btn-icon" data-remove-set="${ex.id}">− Satz</button>` : ''}
+                </div>
               </div>
-            </div>
+            `;
+          }).join('');
+        }
+
+        if (hiddenExercises.length === 0) {
+          hiddenWrap.innerHTML = '';
+        } else {
+          const itemsHtml = showHiddenPanel
+            ? `<div class="hidden-list">${hiddenExercises.map(ex => `
+                <div class="hidden-item">
+                  <span class="hidden-item-name">${escapeHtml(ex.name)}</span>
+                  <button type="button" class="btn-mini" data-unhide-ex="${ex.id}">Einblenden</button>
+                </div>
+              `).join('')}</div>`
+            : '';
+
+          hiddenWrap.innerHTML = `
+            <button type="button" class="hidden-toggle-btn" id="toggleHiddenPanelBtn">
+              <span>Ausgeblendete Übungen (${hiddenExercises.length})</span>
+              <span>${showHiddenPanel ? '▲' : '▼'}</span>
+            </button>
+            ${itemsHtml}
           `;
-        }).join('');
+        }
       }
 
       function renderHistory() {
@@ -1006,23 +1169,37 @@
       function renderProgress() {
         const select = document.getElementById('chartExerciseSelect');
         const currentVal = select.value;
-        select.innerHTML = state.exercises.map(ex => `<option value="${ex.id}">${escapeHtml(ex.name)}</option>`).join('');
+        select.innerHTML = state.exercises.map(ex => {
+          const suffix = isHidden(ex.id) ? ' (ausgeblendet)' : '';
+          return `<option value="${ex.id}">${escapeHtml(ex.name)}${suffix}</option>`;
+        }).join('');
         if (currentVal && state.exercises.some(e => e.id === currentVal)) {
           select.value = currentVal;
         }
         drawChart();
       }
 
+      function updateZoomUI() {
+        const label = chartZoom % 1 === 0 ? `${chartZoom}×` : `${chartZoom.toFixed(1)}×`;
+        document.getElementById('zoomLevelText').textContent = label;
+        document.getElementById('zoomOutBtn').disabled = chartZoom <= MIN_ZOOM;
+        document.getElementById('zoomInBtn').disabled = chartZoom >= MAX_ZOOM;
+        document.getElementById('zoomResetBtn').disabled = chartZoom === 1;
+        document.getElementById('chartHint').textContent = chartZoom > 1 ? 'Zum Verschieben seitlich wischen' : 'Mit + / − in die Zeitachse zoomen';
+      }
+
       function drawChart() {
+        updateZoomUI();
         const container = document.getElementById('chartContainer');
         const exId = document.getElementById('chartExerciseSelect').value;
         if (!exId) {
+          container.style.width = '100%';
           container.innerHTML = `<div class="empty-state">Bitte zuerst eine Übung anlegen.</div>`;
           return;
         }
 
         const points = [];
-        const sorted = [...state.workouts].sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time));
+        const sorted = [...state.workouts].sort((a, b) => parseDateTimeMs(a.date, a.time) - parseDateTimeMs(b.date, b.time));
         for (const w of sorted) {
           const entry = (w.entries || []).find(e => e.exerciseId === exId);
           if (!entry || !entry.sets.length) continue;
@@ -1030,25 +1207,37 @@
           const volume = entry.sets.reduce((acc, s) => acc + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
           const dParts = (w.date || '').split('-');
           const label = dParts.length === 3 ? `${dParts[2]}.${dParts[1]}.` : w.date;
-          points.push({ label, value: currentMetric === 'maxWeight' ? maxWeight : volume });
+          points.push({
+            label,
+            ts: parseDateTimeMs(w.date, w.time),
+            value: currentMetric === 'maxWeight' ? maxWeight : volume
+          });
         }
 
         if (points.length === 0) {
+          container.style.width = '100%';
           container.innerHTML = `<div class="empty-state">Für diese Übung gibt es noch keine gespeicherten Werte.</div>`;
           return;
         }
 
-        const width = 520, height = 220, padL = 48, padR = 20, padT = 20, padB = 34;
+        const baseWidth = 520;
+        const width = Math.round(baseWidth * chartZoom);
+        const height = 225, padL = 50, padR = 24, padT = 22, padB = 36;
         const vals = points.map(p => p.value);
         const minV = Math.min(...vals);
         const maxV = Math.max(...vals);
-        const span = maxV - minV || Math.max(maxV * 0.2, 10);
-        const yMin = Math.max(0, Math.floor((minV - span * 0.15) / 5) * 5);
-        const yMax = Math.ceil((maxV + span * 0.15) / 5) * 5 || 10;
+        const spanV = maxV - minV || Math.max(maxV * 0.2, 10);
+        const yMin = Math.max(0, Math.floor((minV - spanV * 0.15) / 5) * 5);
+        const yMax = Math.ceil((maxV + spanV * 0.15) / 5) * 5 || 10;
 
-        const xStep = points.length > 1 ? (width - padL - padR) / (points.length - 1) : 0;
-        const coords = points.map((p, i) => {
-          const x = points.length > 1 ? padL + i * xStep : (padL + width - padR) / 2;
+        // Zeitproportionale x-Skalierung anhand der tatsächlichen Zeitabstände (ms)
+        const minT = points[0].ts;
+        const maxT = points[points.length - 1].ts;
+        const spanT = maxT - minT;
+        const plotW = width - padL - padR;
+
+        const coords = points.map(p => {
+          const x = spanT > 0 ? padL + ((p.ts - minT) / spanT) * plotW : padL + plotW / 2;
           const y = padT + (1 - (p.value - yMin) / (yMax - yMin || 1)) * (height - padT - padB);
           return { x, y, ...p };
         });
@@ -1067,14 +1256,22 @@
           `;
         }).join('');
 
-        const dots = coords.map(c => `
-          <circle cx="${c.x}" cy="${c.y}" r="5" fill="#3b82f6" stroke="#05070c" stroke-width="2" />
-          <text x="${c.x}" y="${c.y - 10}" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">${c.value}</text>
-          <text x="${c.x}" y="${height - 10}" text-anchor="middle" fill="#94a3b8" font-size="11">${c.label}</text>
-        `).join('');
+        // Überlappende x-Labels vermeiden
+        let lastLabelX = -999;
+        const dots = coords.map((c, idx) => {
+          const isLast = idx === coords.length - 1;
+          const showLabel = (c.x - lastLabelX >= 42) || isLast;
+          if (showLabel) lastLabelX = c.x;
+          return `
+            <circle cx="${c.x}" cy="${c.y}" r="5" fill="#3b82f6" stroke="#05070c" stroke-width="2" />
+            <text x="${c.x}" y="${c.y - 10}" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">${c.value}</text>
+            ${showLabel ? `<text x="${c.x}" y="${height - 10}" text-anchor="middle" fill="#94a3b8" font-size="10.5">${c.label}</text>` : ''}
+          `;
+        }).join('');
 
+        container.style.width = `${chartZoom * 100}%`;
         container.innerHTML = `
-          <svg viewBox="0 0 ${width} ${height}" width="100%" height="auto">
+          <svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" style="display:block;">
             ${gridLines}
             ${areaPath ? `<path d="${areaPath}" fill="rgba(59,130,246,0.16)" />` : ''}
             ${coords.length > 1 ? `<path d="${linePath}" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />` : ''}
@@ -1086,6 +1283,7 @@
       function saveWorkout() {
         const entries = [];
         for (const ex of state.exercises) {
+          if (isHidden(ex.id)) continue;
           const rows = state.draft[ex.id] || [];
           const validSets = rows
             .filter(r => String(r.weight).trim() !== '' && String(r.reps).trim() !== '')
@@ -1175,7 +1373,8 @@
               exercises: parsed.exercises,
               workouts: parsed.workouts,
               draft: parsed.draft || {},
-              doneIds: Array.isArray(parsed.doneIds) ? parsed.doneIds : []
+              doneIds: Array.isArray(parsed.doneIds) ? parsed.doneIds : [],
+              hiddenIds: Array.isArray(parsed.hiddenIds) ? parsed.hiddenIds : []
             };
             saveState();
             renderTraining();
@@ -1213,6 +1412,33 @@
           currentMetric = metricBtn.dataset.metric;
           document.querySelectorAll('[data-metric]').forEach(b => b.classList.toggle('active', b === metricBtn));
           drawChart();
+          return;
+        }
+
+        if (e.target.closest('#toggleHiddenPanelBtn')) {
+          showHiddenPanel = !showHiddenPanel;
+          renderTraining();
+          return;
+        }
+
+        const hideBtn = e.target.closest('[data-hide-ex]');
+        if (hideBtn) {
+          const id = hideBtn.dataset.hideEx;
+          if (!state.hiddenIds.includes(id)) state.hiddenIds.push(id);
+          state.doneIds = state.doneIds.filter(x => x !== id);
+          saveState();
+          renderTraining();
+          showToast('Übung ausgeblendet');
+          return;
+        }
+
+        const unhideBtn = e.target.closest('[data-unhide-ex]');
+        if (unhideBtn) {
+          const id = unhideBtn.dataset.unhideEx;
+          state.hiddenIds = state.hiddenIds.filter(x => x !== id);
+          saveState();
+          renderTraining();
+          showToast('Übung eingeblendet');
           return;
         }
 
@@ -1287,6 +1513,7 @@
           state.exercises = state.exercises.filter(x => x.id !== id);
           delete state.draft[id];
           state.doneIds = state.doneIds.filter(x => x !== id);
+          state.hiddenIds = state.hiddenIds.filter(x => x !== id);
           saveState();
           renderTraining();
           return;
@@ -1353,6 +1580,23 @@
         }
       });
 
+      // Zoom-Steuerung im Diagramm
+      document.getElementById('zoomInBtn').addEventListener('click', () => {
+        chartZoom = Math.min(MAX_ZOOM, Number((chartZoom + 1).toFixed(1)));
+        drawChart();
+      });
+
+      document.getElementById('zoomOutBtn').addEventListener('click', () => {
+        chartZoom = Math.max(MIN_ZOOM, Number((chartZoom - 1).toFixed(1)));
+        drawChart();
+      });
+
+      document.getElementById('zoomResetBtn').addEventListener('click', () => {
+        chartZoom = 1;
+        drawChart();
+        document.getElementById('chartScrollWrap').scrollLeft = 0;
+      });
+
       document.getElementById('addExerciseBtn').addEventListener('click', () => {
         document.getElementById('newExName').value = '';
         document.getElementById('newExNote').value = '';
@@ -1376,7 +1620,11 @@
       });
 
       document.getElementById('saveWorkoutBtn').addEventListener('click', saveWorkout);
-      document.getElementById('chartExerciseSelect').addEventListener('change', drawChart);
+      document.getElementById('chartExerciseSelect').addEventListener('change', () => {
+        chartZoom = 1;
+        drawChart();
+        document.getElementById('chartScrollWrap').scrollLeft = 0;
+      });
 
       document.getElementById('saveEditWorkoutBtn').addEventListener('click', () => {
         if (!editWorkoutDraft) return;
