@@ -228,7 +228,12 @@
       border-radius: var(--radius);
       padding: 14px;
       margin-bottom: 14px;
+      position: relative;
       transition: border-color 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .exercise-card.menu-open {
+      z-index: 25;
     }
 
     .exercise-card.is-done {
@@ -274,11 +279,94 @@
       min-width: 0;
     }
 
+    .ex-title-line {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
     .ex-name {
       font-weight: 700;
       font-size: 1.02rem;
-      margin-bottom: 2px;
       word-break: break-word;
+      flex: 1;
+    }
+
+    .ex-menu-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .btn-more {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .btn-more:hover,
+    .btn-more.open {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .ex-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      min-width: 176px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      z-index: 45;
+      display: none;
+    }
+
+    .ex-dropdown.open {
+      display: block;
+    }
+
+    .ex-dropdown-item {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .ex-dropdown-item:hover,
+    .ex-dropdown-item:active {
+      background: var(--surface-2);
+    }
+
+    .ex-dropdown-item.danger {
+      color: #fca5a5;
+    }
+
+    .ex-dropdown-item.danger:hover,
+    .ex-dropdown-item.danger:active {
+      background: var(--danger-soft);
     }
 
     .ex-note {
@@ -456,13 +544,20 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      opacity: 0.82;
+      opacity: 0.88;
+      position: relative;
+    }
+
+    .hidden-item.menu-open {
+      z-index: 25;
     }
 
     .hidden-item-name {
       font-weight: 600;
       font-size: 0.92rem;
       color: var(--muted);
+      flex: 1;
+      min-width: 0;
     }
 
     .bottom-nav {
@@ -990,6 +1085,7 @@
       const MIN_ZOOM = 1;
       const MAX_ZOOM = 8;
       let showHiddenPanel = false;
+      let openMenuExId = null;
       let uploadTargetExId = null;
       let editingExId = null;
       let editingWorkoutId = null;
@@ -1056,6 +1152,29 @@
         return now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
       }
 
+      function renderExerciseMenu(ex, hiddenMode) {
+        const isOpen = openMenuExId === ex.id;
+        return `
+          <div class="ex-menu-wrap">
+            <button type="button" class="btn-more ${isOpen ? 'open' : ''}" data-toggle-menu="${ex.id}" aria-label="Weitere Optionen" aria-expanded="${isOpen ? 'true' : 'false'}" title="Optionen">⋮</button>
+            <div class="ex-dropdown ${isOpen ? 'open' : ''}" role="menu">
+              <button type="button" class="ex-dropdown-item" data-edit-ex="${ex.id}" role="menuitem">
+                <span>✎</span>
+                <span>Bearbeiten</span>
+              </button>
+              ${hiddenMode
+                ? `<button type="button" class="ex-dropdown-item" data-unhide-ex="${ex.id}" role="menuitem"><span>👁</span><span>Einblenden</span></button>`
+                : `<button type="button" class="ex-dropdown-item" data-hide-ex="${ex.id}" role="menuitem"><span>🙈</span><span>Ausblenden</span></button>`
+              }
+              <button type="button" class="ex-dropdown-item danger" data-delete-ex="${ex.id}" role="menuitem">
+                <span>🗑</span>
+                <span>Entfernen</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
       function renderTraining() {
         document.getElementById('todayLabel').textContent = formatToday();
         updateProgressBar();
@@ -1075,6 +1194,7 @@
             const lastSets = getLastSetsForExercise(ex.id);
             const rows = ensureDraftForExercise(ex);
             const isDone = state.doneIds.includes(ex.id);
+            const menuOpen = openMenuExId === ex.id;
 
             const rowsHtml = rows.map((row, idx) => {
               const last = lastSets[idx];
@@ -1089,22 +1209,22 @@
             }).join('');
 
             return `
-              <div class="exercise-card ${isDone ? 'is-done' : ''}">
+              <div class="exercise-card ${isDone ? 'is-done' : ''} ${menuOpen ? 'menu-open' : ''}">
                 <div class="ex-header">
                   <div class="ex-img-wrap" data-upload-img="${ex.id}" title="Bild hinzufügen oder ändern">
                     ${ex.image ? `<img src="${ex.image}" alt="${escapeHtml(ex.name)}" />` : '+ Bild'}
                   </div>
                   <div class="ex-meta">
-                    <div class="ex-name">${escapeHtml(ex.name)}</div>
+                    <div class="ex-title-line">
+                      <div class="ex-name">${escapeHtml(ex.name)}</div>
+                      ${renderExerciseMenu(ex, false)}
+                    </div>
                     ${ex.note ? `<div class="ex-note">${escapeHtml(ex.note)}</div>` : ''}
                     <div class="ex-actions">
                       <button type="button" class="btn-done ${isDone ? 'active' : ''}" data-toggle-done="${ex.id}">
                         ${isDone ? '✓ Erledigt' : 'Erledigt'}
                       </button>
                       ${lastSets.length ? `<button type="button" class="btn-mini" data-copy-all="${ex.id}">Alle übernehmen →</button>` : ''}
-                      <button type="button" class="btn-icon" data-edit-ex="${ex.id}" title="Übung bearbeiten">✎</button>
-                      <button type="button" class="btn-icon" data-hide-ex="${ex.id}" title="Übung ausblenden">Ausblenden</button>
-                      <button type="button" class="btn-icon" data-delete-ex="${ex.id}" title="Übung entfernen">🗑</button>
                     </div>
                   </div>
                 </div>
@@ -1132,12 +1252,9 @@
         } else {
           const itemsHtml = showHiddenPanel
             ? `<div class="hidden-list">${hiddenExercises.map(ex => `
-                <div class="hidden-item">
+                <div class="hidden-item ${openMenuExId === ex.id ? 'menu-open' : ''}">
                   <span class="hidden-item-name">${escapeHtml(ex.name)}</span>
-                  <div style="display:flex; gap:6px; align-items:center;">
-                    <button type="button" class="btn-icon" data-edit-ex="${ex.id}" title="Übung bearbeiten">✎</button>
-                    <button type="button" class="btn-mini" data-unhide-ex="${ex.id}">Einblenden</button>
-                  </div>
+                  ${renderExerciseMenu(ex, true)}
                 </div>
               `).join('')}</div>`
             : '';
@@ -1257,7 +1374,6 @@
         const yMin = Math.max(0, Math.floor((minV - spanV * 0.15) / 5) * 5);
         const yMax = Math.ceil((maxV + spanV * 0.15) / 5) * 5 || 10;
 
-        // Zeitproportionale x-Skalierung anhand der tatsächlichen Zeitabstände (ms)
         const minT = points[0].ts;
         const maxT = points[points.length - 1].ts;
         const spanT = maxT - minT;
@@ -1283,7 +1399,6 @@
           `;
         }).join('');
 
-        // Überlappende x-Labels vermeiden
         let lastLabelX = -999;
         const dots = coords.map((c, idx) => {
           const isLast = idx === coords.length - 1;
@@ -1337,6 +1452,7 @@
       function openEditExerciseModal(exId) {
         const ex = state.exercises.find(x => x.id === exId);
         if (!ex) return;
+        openMenuExId = null;
         editingExId = exId;
         document.getElementById('editExName').value = ex.name || '';
         document.getElementById('editExNote').value = ex.note || '';
@@ -1412,6 +1528,7 @@
               doneIds: Array.isArray(parsed.doneIds) ? parsed.doneIds : [],
               hiddenIds: Array.isArray(parsed.hiddenIds) ? parsed.hiddenIds : []
             };
+            openMenuExId = null;
             saveState();
             renderTraining();
             renderHistory();
@@ -1427,6 +1544,19 @@
 
       // Event Delegation: Klicks
       document.addEventListener('click', (e) => {
+        const menuToggle = e.target.closest('[data-toggle-menu]');
+        if (menuToggle) {
+          const id = menuToggle.dataset.toggleMenu;
+          openMenuExId = openMenuExId === id ? null : id;
+          renderTraining();
+          return;
+        }
+
+        if (openMenuExId && !e.target.closest('.ex-menu-wrap')) {
+          openMenuExId = null;
+          renderTraining();
+        }
+
         const closeBtn = e.target.closest('[data-close]');
         if (closeBtn) {
           document.getElementById(closeBtn.dataset.close).classList.remove('open');
@@ -1436,6 +1566,7 @@
         const navBtn = e.target.closest('[data-tab]');
         if (navBtn) {
           const tab = navBtn.dataset.tab;
+          openMenuExId = null;
           document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === navBtn));
           document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
           if (tab === 'history') renderHistory();
@@ -1453,6 +1584,7 @@
 
         if (e.target.closest('#toggleHiddenPanelBtn')) {
           showHiddenPanel = !showHiddenPanel;
+          openMenuExId = null;
           renderTraining();
           return;
         }
@@ -1468,6 +1600,7 @@
           const id = hideBtn.dataset.hideEx;
           if (!state.hiddenIds.includes(id)) state.hiddenIds.push(id);
           state.doneIds = state.doneIds.filter(x => x !== id);
+          openMenuExId = null;
           saveState();
           renderTraining();
           showToast('Übung ausgeblendet');
@@ -1478,6 +1611,7 @@
         if (unhideBtn) {
           const id = unhideBtn.dataset.unhideEx;
           state.hiddenIds = state.hiddenIds.filter(x => x !== id);
+          openMenuExId = null;
           saveState();
           renderTraining();
           showToast('Übung eingeblendet');
@@ -1556,8 +1690,10 @@
           delete state.draft[id];
           state.doneIds = state.doneIds.filter(x => x !== id);
           state.hiddenIds = state.hiddenIds.filter(x => x !== id);
+          openMenuExId = null;
           saveState();
           renderTraining();
+          showToast('Übung entfernt');
           return;
         }
 
@@ -1640,6 +1776,7 @@
       });
 
       document.getElementById('addExerciseBtn').addEventListener('click', () => {
+        openMenuExId = null;
         document.getElementById('newExName').value = '';
         document.getElementById('newExNote').value = '';
         document.getElementById('newExSets').value = '3';
