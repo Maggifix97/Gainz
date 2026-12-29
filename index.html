@@ -339,6 +339,15 @@
       display: block;
     }
 
+    .ex-dropdown.open-up {
+      top: auto;
+      bottom: calc(100% + 4px);
+    }
+
+    .hidden-list {
+      padding-bottom: 128px;
+    }
+
     .ex-dropdown-item {
       width: 100%;
       background: transparent;
@@ -1152,12 +1161,13 @@
         return now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
       }
 
-      function renderExerciseMenu(ex, hiddenMode) {
+      function renderExerciseMenu(ex, hiddenMode, dropUp = false) {
         const isOpen = openMenuExId === ex.id;
+        const cls = ['ex-dropdown', isOpen ? 'open' : '', dropUp ? 'open-up' : ''].filter(Boolean).join(' ');
         return `
           <div class="ex-menu-wrap">
             <button type="button" class="btn-more ${isOpen ? 'open' : ''}" data-toggle-menu="${ex.id}" aria-label="Weitere Optionen" aria-expanded="${isOpen ? 'true' : 'false'}" title="Optionen">⋮</button>
-            <div class="ex-dropdown ${isOpen ? 'open' : ''}" role="menu">
+            <div class="${cls}" role="menu">
               <button type="button" class="ex-dropdown-item" data-edit-ex="${ex.id}" role="menuitem">
                 <span>✎</span>
                 <span>Bearbeiten</span>
@@ -1254,7 +1264,7 @@
             ? `<div class="hidden-list">${hiddenExercises.map(ex => `
                 <div class="hidden-item ${openMenuExId === ex.id ? 'menu-open' : ''}">
                   <span class="hidden-item-name">${escapeHtml(ex.name)}</span>
-                  ${renderExerciseMenu(ex, true)}
+                  ${renderExerciseMenu(ex, true, true)}
                 </div>
               `).join('')}</div>`
             : '';
@@ -1549,6 +1559,21 @@
           const id = menuToggle.dataset.toggleMenu;
           openMenuExId = openMenuExId === id ? null : id;
           renderTraining();
+          if (openMenuExId) {
+            requestAnimationFrame(() => {
+              const activeMenu = document.querySelector('.ex-dropdown.open');
+              if (activeMenu) {
+                const rect = activeMenu.getBoundingClientRect();
+                const navHeight = document.querySelector('.bottom-nav')?.offsetHeight || 72;
+                const safeBottom = window.innerHeight - navHeight - 10;
+                if (rect.bottom > safeBottom) {
+                  window.scrollBy({ top: rect.bottom - safeBottom, behavior: 'smooth' });
+                } else if (rect.top < 74) {
+                  window.scrollBy({ top: rect.top - 74, behavior: 'smooth' });
+                }
+              }
+            });
+          }
           return;
         }
 
